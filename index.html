@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f7f6f1">
 <meta property="og:title" content="Siyum Calculator">
 <meta property="og:description" content="Pick a sefer, set your pace, see your siyum date.">
-<meta property="og:image" content="icon-512.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Siyum Calculator"><meta property="og:url" content="https://siyum-calculator.web.app/"><meta property="og:image" content="https://siyum-calculator.web.app/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Siyum Calculator"><meta name="twitter:description" content="Pick a sefer, set your pace, see your siyum date."><meta name="twitter:image" content="https://siyum-calculator.web.app/og.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -97,6 +97,16 @@ td:last-child{text-align:right;color:var(--mut);white-space:nowrap}
 .title2{text-align:center;margin:12px 0 14px}
 .title2 .h{font-size:38px;color:var(--c);font-weight:700;line-height:1.1}
 .title2 .e{font-size:14px;color:var(--mut);margin-top:2px}
+.res .sp{display:inline-block;margin-top:10px;font-size:14px;font-weight:600;background:rgba(255,255,255,.16);border-radius:999px;padding:5px 14px}
+html.dark .res .sp{background:rgba(0,0,0,.14)}
+.step select.u{flex:none;width:auto;min-width:112px;max-width:132px;font-size:15px;padding:10px 28px 10px 12px;color:var(--ink);font-weight:600}
+.shr{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:inherit;font:inherit;font-weight:700;font-size:15px;padding:11px 20px;border-radius:999px;cursor:pointer}
+.shr svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.shbg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:80;display:none;align-items:flex-end;justify-content:center}
+.shsheet{background:var(--paper);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .2s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.shsheet img{display:block;width:100%;max-width:340px;margin:0 auto 12px;border-radius:14px;box-shadow:0 4px 18px var(--sh);border:1px solid var(--line)}
+.shrow{display:flex;gap:8px}.shrow .btn{margin-top:0;flex:1;padding:13px 6px;font-size:15px}
 </style>
 </head>
 <body>
@@ -108,6 +118,7 @@ td:last-child{text-align:right;color:var(--mut);white-space:nowrap}
 <div class="hr"></div>
 <main id="app"></main>
 <div class="scrim" id="scrim"></div>
+<div class="shbg" id="shbg"></div>
 <nav class="side" id="side">
   <h3>Siyum Calculator</h3><div class="sub">Torah learning</div>
   <a href="#/home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</a>
@@ -143,6 +154,7 @@ function fmtHe(d){try{const p=new Intl.DateTimeFormat('he-u-ca-hebrew',{day:'num
  if(!day||!yr)return'';return heb(day)+' ב'+mo+' '+heb(yr%1000)}catch(e){return''}}
 function fmtHeEn(d){try{return new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}).format(d).replace(/ ?(AM|ERA\d)/,'')}catch(e){return''}}
 const num=v=>Math.round(v*10)/10;
+const numP=v=>v<1?Math.round(v*100)/100:Math.round(v*10)/10;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -160,33 +172,60 @@ const WORKS=[
 const WBY=Object.fromEntries(WORKS.map(w=>[w.id,w]));
 const cache={};
 /* a "set" = {groups:[{he,en,sec,n,base,label(i)->{he,en}}], total, unit} ; atoms are global indexes */
+const UNITS={daf:{one:'daf',many:'dapim'},amud:{one:'amud',many:'amudim'},mishnah:{one:'mishna',many:'mishnayos'},perek:{one:'perek',many:'perakim'},pasuk:{one:'pasuk',many:'pesukim'},parsha:{one:'parsha',many:'parshiyos'},halacha:{one:'halacha',many:'halachos'},siman:{one:'siman',many:'simanim'},seif:{one:'seif',many:'seifim'}};
+const UOPTS={gem:['daf','amud'],mis:['mishnah','perek'],tan:['perek','pasuk'],chu:['parsha','perek','pasuk'],ram:['perek','halacha'],kit:['siman','seif']};
+const FINEST={gem:'amud',mis:'mishnah',tan:'pasuk',chu:'pasuk',ram:'halacha',kit:'seif'};
+const unitKey=(id,m)=>UOPTS[id].includes(m)?m:UOPTS[id][0];
 function buildSet(id,mode){
- const key=id+':'+(mode||'');if(cache[key])return cache[key];
- let groups=[],unit=WBY[id].u;
- const perekLabel=(k,parts,pi)=>({he:'פרק '+heb(k),en:'Perek '+k});
- if(id==='gem')groups=D.gem.map(g=>({he:g.he,en:g.en,sec:g.sec,n:g.n,label:i=>({he:'דף '+heb(g.first+i),en:'Daf '+(g.first+i)})}));
+ mode=unitKey(id,mode);const key=id+':'+mode;if(cache[key])return cache[key];
+ let groups=[];const unit=UNITS[mode];
+ const perekLabel=k=>({he:'פרק '+heb(k),en:'Perek '+k});
+ const pasukLabel=i=>({he:'פסוק '+heb(i+1),en:'Pasuk '+(i+1)});
+ const tanSrc=id==='tan'?D.tan:D.tan.slice(0,5);
+ if(id==='gem'&&mode==='daf')groups=D.gem.map(g=>({he:g.he,en:g.en,sec:g.sec,n:g.n,label:i=>({he:'דף '+heb(g.first+i),en:'Daf '+(g.first+i)})}));
+ else if(id==='gem')groups=D.gem.map((g,gi)=>{const st=D.gam[gi][0],n=D.gam[gi][1];return{he:g.he,en:g.en,sec:g.sec,n,label:i=>{const x=st+i,d=Math.floor(x/2)+1,b=x%2;return{he:'דף '+heb(d)+(b?' ע״ב':' ע״א'),en:'Daf '+d+(b?'b':'a')}}}});
  else if(id==='mis'){
-  if(mode==='perek'){unit={one:'perek',many:'perakim',he:'פרקים'};
-   groups=D.mis.map(g=>({he:g.he,en:g.en,sec:g.sec,n:g.ch.length,label:i=>perekLabel(i+1)}))}
+  if(mode==='perek')groups=D.mis.map(g=>({he:g.he,en:g.en,sec:g.sec,n:g.ch.length,label:i=>perekLabel(i+1)}));
   else groups=D.mis.map(g=>{const cum=[0];g.ch.forEach(x=>cum.push(cum[cum.length-1]+x));
    return {he:g.he,en:g.en,sec:g.sec,n:g.n,ch:g.ch,label:i=>{let c=0;while(cum[c+1]<=i)c++;const m=i-cum[c]+1;return{he:'פרק '+heb(c+1)+' משנה '+heb(m),en:(c+1)+':'+m}}}})}
- else if(id==='tan'||(id==='chu'&&mode==='perek')){
-  const src=id==='tan'?D.tan:D.tan.slice(0,5);
-  groups=src.map(g=>({he:g.he,en:g.en,sec:g.sec,n:g.n,label:i=>{let k=i,p=0;while(k>=g.parts[p].n){k-=g.parts[p].n;p++}
+ else if((id==='tan'||id==='chu')&&mode==='perek'){
+  groups=tanSrc.map(g=>({he:g.he,en:g.en,sec:g.sec,n:g.n,label:i=>{let k=i,p=0;while(k>=g.parts[p].n){k-=g.parts[p].n;p++}
    const pt=g.parts[p];k++;if(g.parts.length===1)return perekLabel(k);
-   const pe=pt.he.length===1?pt.he+'׳':pt.he;return{he:pe+' · '+heb(k),en:pt.en+' · '+k}}}));
-  if(id==='chu')unit={one:'perek',many:'perakim',he:'פרקים'}}
+   const pe=pt.he.length===1?pt.he+'׳':pt.he;return{he:pe+' · '+heb(k),en:pt.en+' · '+k}}}))}
+ else if((id==='tan'||id==='chu')&&mode==='pasuk'){
+  tanSrc.forEach(g=>g.parts.forEach(p=>p.v.forEach((nv,k)=>{const multi=g.parts.length>1;const pe=multi?(p.he.length===1?p.he+'׳ ':p.he+' '):'';
+   groups.push({he:g.he+' '+pe+heb(k+1),en:g.en+' '+(multi?p.en+' ':'')+(k+1),sec:g.en,sech:g.he,n:nv,colon:1,label:pasukLabel})})))}
  else if(id==='chu'){const books=['Genesis','Exodus','Leviticus','Numbers','Deuteronomy'];
   groups=D.tan.slice(0,5).map((b,bi)=>{const ps=D.par.filter(p=>p.book===books[bi]);return{he:b.he,en:b.en,sec:'Chumash',n:ps.length,label:i=>({he:'פרשת '+ps[i].he,en:ps[i].en})}})}
- else if(id==='ram')groups=D.ram.map(g=>({he:g.he,en:g.en,sec:g.sec,sech:g.sech,n:g.n,label:i=>perekLabel(i+1)}));
- else if(id==='kit')groups=[{he:'קיצור שולחן ערוך',en:'Kitzur Shulchan Aruch',sec:'',n:221,label:i=>({he:'סימן '+heb(i+1),en:'Siman '+(i+1)})}];
+ else if(id==='ram'&&mode==='perek')groups=D.ram.map(g=>({he:g.he,en:g.en,sec:g.sec,sech:g.sech,n:g.n,label:i=>perekLabel(i+1)}));
+ else if(id==='ram')D.ram.forEach(g=>g.h.forEach((nv,k)=>groups.push({he:g.he+' פרק '+heb(k+1),en:g.en+' '+(k+1),sec:g.en,sech:g.he,n:nv,colon:1,label:i=>({he:'הלכה '+heb(i+1),en:'Halacha '+(i+1)})})));
+ else if(id==='kit'&&mode==='siman')groups=[{he:'קיצור שולחן ערוך',en:'Kitzur Shulchan Aruch',sec:'',n:221,label:i=>({he:'סימן '+heb(i+1),en:'Siman '+(i+1)})}];
+ else if(id==='kit')groups=D.kit.map((n,k)=>({he:'סימן '+heb(k+1),en:'Siman '+(k+1),sec:'',n,colon:1,label:i=>({he:'סעיף '+heb(i+1),en:'Seif '+(i+1)})}));
  let base=0;groups.forEach(g=>{g.base=base;base+=g.n});
  return cache[key]={id,mode,groups,total:base,unit};
 }
 function locate(set,a){let g=set.groups.length-1;while(set.groups[g].base>a)g--;return{g,i:a-set.groups[g].base}}
-function lab(set,a){const {g,i}=locate(set,a);const G=set.groups[g],l=G.label(i);return{he:(set.groups.length>1?G.he+' ':'')+l.he,en:(set.groups.length>1?G.en+' ':'')+l.en}}
+function lab(set,a){const {g,i}=locate(set,a);const G=set.groups[g],l=G.label(i);
+ if(G.colon)return{he:G.he+' '+l.he,en:G.en+':'+(i+1)};
+ return{he:(set.groups.length>1?G.he+' ':'')+l.he,en:(set.groups.length>1?G.en+' ':'')+l.en}}
 const secName=(g)=>g.sec&&(g.sech||SEC_HE[g.sec])?{en:SEC_EN[g.sec]||g.sec,he:g.sech||SEC_HE[g.sec]}:{en:SEC_EN[g.sec]||g.sec,he:''};
-const modesOf=id=>id==='mis'?[['mishnah','Mishnayos'],['perek','Perakim']]:id==='chu'?[['parsha','Parshiyos'],['perek','Perakim']]:null;
+const modesOf=id=>UOPTS[id].map(u=>[u,UNITS[u].many[0].toUpperCase()+UNITS[u].many.slice(1)]);
+/* finest-level ranges, so a chosen range survives a change of unit */
+function finCounts(id,u){
+ if(id==='mis')return D.mis.flatMap(g=>g.ch);
+ if(id==='ram')return D.ram.flatMap(g=>g.h);
+ if(id==='kit')return D.kit;
+ if(id==='chu'&&u==='parsha')return D.par.map(p=>p.v);
+ const src=id==='tan'?D.tan:D.tan.slice(0,5);return src.flatMap(g=>g.parts.flatMap(p=>p.v))}
+function finOf(set){if(set.fin)return set.fin;const id=set.id,u=set.mode;const fs=[],fe=[];
+ if(u===FINEST[id]){for(let a=0;a<set.total;a++){fs.push(a);fe.push(a)}}
+ else if(id==='gem'){const am=buildSet('gem','amud');set.groups.forEach((g,gi)=>{const st=D.gam[gi][0],n=D.gam[gi][1],A=am.groups[gi];
+   const gd=D.gem[gi];for(let i=0;i<g.n;i++){const d=gd.first+i;const lo=Math.max(st,2*(d-1)),hi=Math.min(st+n-1,2*(d-1)+1);fs.push(A.base+lo-st);fe.push(A.base+hi-st)}})}
+ else{let c=0;finCounts(id,u).forEach(x=>{fs.push(c);c+=x;fe.push(c-1)})}
+ return set.fin={fs,fe}}
+function convertRange(work,o,n,from,to){if(o===n)return[from,to];const so=buildSet(work,o),sn=buildSet(work,n),fo=finOf(so),fn=finOf(sn);
+ const at=f=>{let lo=0,hi=fn.fs.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(fn.fs[m]<=f)lo=m;else hi=m-1}return lo};
+ const a=at(fo.fs[from]);let b=at(fo.fe[to]);if(b<a)b=a;return[a,b]}
 
 /* ---------- state ---------- */
 let plans=store.get('sc_plans',[]);
@@ -206,6 +245,60 @@ async function share(){const data={title:'Siyum Calculator',text:'Pick a sefer, 
 $('#shareBtn').onclick=share;$('#shareBtn2').onclick=()=>{menu(false);share()};
 let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#instBtn').style.display='flex'});
 $('#instBtn').onclick=()=>{menu(false);deferred&&deferred.prompt()};
+
+
+/* ---------- share the plan (text + picture card) ---------- */
+const APP_URL='https://siyum-calculator.web.app/';
+let SI=null;
+const SHBTN='<button class="shr" data-share><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>Share my plan</button>';
+const DAYFULL=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function daysTxt(d){const n=d.filter(Boolean).length;if(n===7)return'Every day';if(n===6&&!d[6])return'Sun to Fri';return DAYFULL.filter((_,i)=>d[i]).join(', ')}
+function mkInfo(o,fin,pace,from){const set=buildSet(o.work,o.mode),w=WBY[o.work],a=lab(set,o.from),b=lab(set,o.to);
+ return{workHe:w.he,workEn:w.en,rangeEn:a.en===b.en?a.en:a.en+' to '+b.en,rangeHe:a.he===b.he?a.he:a.he+' – '+b.he,pace,days:daysTxt(o.days),finEn:fmtEn(fin),finHe:fmtHe(fin),span:spanTxt(from,fin)}}
+function shareText(i){return['Siyum Calculator',i.workEn+' '+i.workHe,i.rangeEn,'Pace: '+i.pace+' · '+i.days,'Siyum: '+i.finEn,i.finHe,i.span==='Today'?'Siyum is today':'In '+i.span,APP_URL].join('\n')}
+async function drawCard(i){
+ try{await Promise.all([document.fonts.load('700 100px "Frank Ruhl Libre"'),document.fonts.load('400 40px "Frank Ruhl Libre"')])}catch(e){}
+ const c=document.createElement('canvas');c.width=1080;c.height=1080;const x=c.getContext('2d');
+ x.fillStyle='#f6f1e5';x.fillRect(0,0,1080,1080);
+ x.strokeStyle='#b8912f';x.lineWidth=10;x.strokeRect(36,36,1008,1008);
+ x.textAlign='center';x.textBaseline='alphabetic';
+ const fit=(t,font,max,size,y,color)=>{let z=size;do{x.font=font.replace('#',z);z-=2}while(x.measureText(t).width>max&&z>18);x.fillStyle=color;x.fillText(t,540,y)};
+ const SER='Georgia,serif',HE='"Frank Ruhl Libre",Georgia,serif';
+ fit('Siyum Calculator','600 #px '+SER,800,54,135,'#14532d');
+ x.fillStyle='#b8912f';x.fillRect(470,168,140,4);
+ fit(i.workHe,'700 #px '+HE,800,150,330,'#14532d');
+ fit(i.workEn,'400 #px '+SER,820,46,396,'#3c4a3f');
+ fit(i.rangeEn,'400 #px '+SER,880,34,462,'#3c4a3f');
+ fit(i.rangeHe,'400 #px '+HE,880,38,512,'#6b6a5a');
+ try{x.letterSpacing='8px'}catch(e){}
+ fit('SIYUM','600 #px '+SER,300,28,600,'#8a6d2f');
+ try{x.letterSpacing='0px'}catch(e){}
+ fit(i.finEn,'700 #px '+SER,900,70,688,'#14532d');
+ fit(i.finHe,'700 #px '+HE,900,66,772,'#8a6d2f');
+ x.font='600 34px '+SER;const tw=x.measureText(i.span).width+64,th=64,px=540-tw/2,py=806,r=32;
+ x.fillStyle='#e6efe9';x.beginPath();x.moveTo(px+r,py);x.arcTo(px+tw,py,px+tw,py+th,r);x.arcTo(px+tw,py+th,px,py+th,r);x.arcTo(px,py+th,px,py,r);x.arcTo(px,py,px+tw,py,r);x.closePath();x.fill();
+ x.fillStyle='#14532d';x.fillText(i.span,540,py+43);
+ fit(i.pace,'600 #px '+SER,860,42,925,'#14532d');
+ fit(i.days,'400 #px '+SER,860,32,970,'#6b6a5a');
+ fit('siyum-calculator.web.app','400 #px '+SER,860,32,1008,'#8a6d2f');
+ return c}
+async function openShare(){const i=SI;if(!i)return;const bg=$('#shbg');const txt=shareText(i);
+ bg.style.display='flex';bg.innerHTML='<div class="shsheet"><div style="text-align:center;color:var(--mut);padding:40px 0">One moment</div></div>';
+ const c=await drawCard(i);const url=c.toDataURL('image/png');
+ bg.innerHTML=`<div class="shsheet"><img src="${url}" alt="Plan card"><button class="btn" id="shGo">Share</button><div class="shrow" style="margin-top:8px"><a class="btn alt" id="shWa" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">WhatsApp</a><button class="btn alt" id="shCp">Copy</button></div><div style="text-align:center;margin-top:6px"><button class="link" id="shSv">Save picture</button> · <button class="link" id="shX">Close</button></div></div>`;
+ const close=()=>{bg.style.display='none';bg.innerHTML=''};
+ bg.onclick=e=>{if(e.target===bg)close()};$('#shX').onclick=close;
+ const save=()=>{const a=document.createElement('a');a.href=url;a.download='siyum-plan.png';document.body.appendChild(a);a.click();a.remove()};
+ const copy=async()=>{try{await navigator.clipboard.writeText(txt);return true}catch(e){return false}};
+ $('#shSv').onclick=save;
+ $('#shCp').onclick=async()=>{$('#shCp').textContent=(await copy())?'Copied':'Could not copy'};
+ $('#shGo').onclick=()=>{c.toBlob(async b=>{const f=b?new File([b],'siyum-plan.png',{type:'image/png'}):null;
+  try{
+   if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:txt,title:'Siyum Calculator'});
+   else if(navigator.share)await navigator.share({text:txt,title:'Siyum Calculator'});
+   else{save();$('#shCp').textContent=(await copy())?'Copied':'Copy';}
+  }catch(e){}},'image/png')}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-share]'))openShare()});
 
 /* ---------- calc engine ---------- */
 function learningDays(from,days,count){ // date of Nth learning day starting at 'from'
@@ -252,41 +345,45 @@ function planCard(p){const s=planStats(p);const a=lab(s.set,p.from),b=lab(s.set,
 function calcHtml(st){ // st: work, mode, from,to, amt, per, days, start, by, target
  const set=buildSet(st.work,st.mode);const w=WBY[st.work];
  const rem=st.to-st.from+1;const ld=st.days.filter(Boolean).length;
- let res='';
+ let res='';SI=null;
  if(!ld)res='<div class="warn">Pick at least one learning day.</div>';
  else if(st.by==='pace'){
   const perLD=st.per==='week'?st.amt/ld:st.amt;
   if(!(perLD>0))res='<div class="warn">Set how much you learn.</div>';
   else{const need=Math.ceil(rem/perLD-1e-9);const fin=learningDays(parse(st.start),st.days,need);
-   res=resBox('Your siyum',fin,[[rem.toLocaleString(),'to learn '+set.unit.many],[need.toLocaleString(),'learning days'],[num(need/ld).toLocaleString(),'weeks']])}}
+   SI=mkInfo(st,fin,num(st.amt)+' '+(st.amt===1?set.unit.one:set.unit.many)+' a '+st.per,parse(st.start));
+   res=resBox('Your siyum',fin,[[rem.toLocaleString(),'to learn '+set.unit.many],[need.toLocaleString(),'learning days'],[num(need/ld).toLocaleString(),'weeks']],parse(st.start))}}
  else{const t=parse(st.target);const L=countDays(parse(st.start),t,st.days);
   if(t<parse(st.start)||L<1)res='<div class="warn">Pick a date after the start.</div>';
   else{const perLD=rem/L;const wk=perLD*ld;
-   res=`<div class="res"><div class="k">To finish by ${fmtShort(t)}</div><div class="big">${num(perLD)} ${perLD===1?set.unit.one:set.unit.many} a day</div><div class="hd he">${fmtHe(t)}</div>
-   <div class="stats"><div><b>${num(wk)}</b><span>per week</span></div><div><b>${rem.toLocaleString()}</b><span>to learn</span></div><div><b>${L}</b><span>learning days</span></div></div></div>`}}
- const modes=modesOf(st.work);
+   const lowp=perLD<.5;const pv=lowp?wk:perLD;SI=mkInfo(st,t,numP(pv)+' '+(numP(pv)===1?set.unit.one:set.unit.many)+(lowp?' a week':' a day'),parse(st.start));
+   res=`<div class="res"><div class="k">To finish by ${fmtShort(t)}</div><div class="big">${numP(pv)} ${numP(pv)===1?set.unit.one:set.unit.many} a ${lowp?'week':'day'}</div><div class="hd he">${fmtHe(t)}</div>${spanHtml(spanTxt(parse(st.start),t))}
+   <div class="stats"><div><b>${num(wk)}</b><span>per week</span></div><div><b>${rem.toLocaleString()}</b><span>to learn</span></div><div><b>${L}</b><span>learning days</span></div></div>${SHBTN}</div>`}}
+ const unitOpts=modesOf(st.work).map(m=>`<option value="${m[0]}" ${st.mode===m[0]?'selected':''}>${UNITS[m[0]].many}</option>`).join('');
  return `<div class="title2" style="--c:${w.c}"><div class="h he">${w.he}</div><div class="e">${w.en}</div></div>
- ${modes?`<div class="seg" id="modeSeg">${modes.map(m=>`<button data-m="${m[0]}" class="${st.mode===m[0]?'on':''}">${m[1]}</button>`).join('')}</div>`:''}
  <div id="pk">${picker(set,st)}</div>
  <div class="seg" id="bySeg"><button data-b="pace" class="${st.by==='pace'?'on':''}">I set the pace</button><button data-b="date" class="${st.by==='date'?'on':''}">I set the date</button></div>
  <div class="card">${st.by==='pace'?`<div class="lab"><span>I learn</span></div>
-  <div class="step"><button data-s="-">−</button><input type="number" id="amt" inputmode="decimal" min="0.1" step="any" value="${st.amt}"><button data-s="+">+</button><div class="u">${set.unit.many}</div></div>
+  <div class="step"><button data-s="-">−</button><input type="number" id="amt" inputmode="decimal" min="0.1" step="any" value="${st.amt}"><button data-s="+">+</button><select class="u" id="unitSel" aria-label="Unit">${unitOpts}</select></div>
   <div class="seg" style="margin:12px 0 0" id="perSeg"><button data-p="day" class="${st.per==='day'?'on':''}">a day</button><button data-p="week" class="${st.per==='week'?'on':''}">a week</button></div>`
-  :`<div class="lab"><span>Siyum date</span></div><input type="date" id="target" value="${st.target}" min="${st.start}">`}
+  :`<div class="lab"><span>Count in</span></div><select id="unitSel" aria-label="Unit" style="margin-bottom:12px">${unitOpts}</select><div class="lab"><span>Siyum date</span></div><input type="date" id="target" value="${st.target}" min="${st.start}">`}
   <div class="lab" style="margin:14px 0 0"><span>Learning days</span><span><button class="link" data-d="all">Daily</button> · <button class="link" data-d="noshabbos">No Shabbos</button></span></div>
   <div class="chips">${DAYN.map((d,i)=>`<button data-day="${i}" class="${st.days[i]?'on':''}">${d}</button>`).join('')}</div>
   <div class="lab" style="margin:14px 0 8px"><span>Starting</span></div><input type="date" id="start" value="${st.start}"></div>
  <div id="res">${res}</div>`}
-function resBox(k,fin,stats){return `<div class="res"><div class="k">${k}</div><div class="big">${fmtEn(fin)}</div><div class="hd he">${fmtHe(fin)}</div><div style="font-size:12px;opacity:.75;margin-top:2px">${fmtHeEn(fin)}</div>
- <div class="stats">${stats.map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div></div>`}
+function spanTxt(a,b){if(b<=a)return'Today';let y=b.getFullYear()-a.getFullYear(),m=b.getMonth()-a.getMonth(),d=b.getDate()-a.getDate();
+ if(d<0){m--;d+=new Date(b.getFullYear(),b.getMonth(),0).getDate()}if(m<0){y--;m+=12}
+ const p=[];if(y)p.push(y+(y===1?' year':' years'));if(m)p.push(m+(m===1?' month':' months'));if(d||!p.length)p.push(d+(d===1?' day':' days'));return p.join(', ')}
+const spanHtml=t=>`<div class="sp">${t}</div>`;
+function resBox(k,fin,stats,from){return `<div class="res"><div class="k">${k}</div><div class="big">${fmtEn(fin)}</div><div class="hd he">${fmtHe(fin)}</div><div style="font-size:12px;opacity:.75;margin-top:2px">${fmtHeEn(fin)}</div>${spanHtml(spanTxt(from,fin))}
+ <div class="stats">${stats.map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div>${SHBTN}</div>`}
 const defDays=()=>[true,true,true,true,true,true,true];
-function newState(work,mode){const set=buildSet(work,mode);const t=ymd(today());
- const defAmt={gem:1,mis:2,tan:1,chu:1,ram:1,kit:1}[work];
+function newState(work,mode){mode=unitKey(work,mode);const set=buildSet(work,mode);const t=ymd(today());
+ const defAmt={daf:1,amud:1,mishnah:2,perek:1,pasuk:10,parsha:1,halacha:5,siman:1,seif:3}[mode];
  return{work,mode,from:0,to:set.total-1,amt:defAmt,per:'day',days:defDays(),start:t,by:'pace',target:ymd(addD(today(),365))}}
 let CS=null;
 function vCalc(work){
- const modes=modesOf(work);
- if(!CS||CS.work!==work)CS=newState(work,modes?modes[0][0]:undefined);
+ if(!CS||CS.work!==work)CS=newState(work);
  draw();
  function draw(){
   view(calcHtml(CS)+`<button class="btn" id="save">Save as a plan</button><p class="hint">Counts ${buildSet(CS.work,CS.mode).unit.many} from ${esc(srcOf(CS.work))}.</p>`);
@@ -296,11 +393,13 @@ function vCalc(work){
  function wire(){
   const set=buildSet(CS.work,CS.mode);
   const rebind=()=>{$('#pk').innerHTML=picker(set,CS);bindPicker($('#pk'),set,CS,rebind);refresh()};bindPicker($('#pk'),set,CS,rebind);
-  const ms=$('#modeSeg');if(ms)ms.querySelectorAll('button').forEach(b=>b.onclick=()=>{const keep={amt:CS.amt,per:CS.per,days:CS.days,start:CS.start,by:CS.by,target:CS.target};CS=Object.assign(newState(CS.work,b.dataset.m),keep);draw()});
+  const us=$('#unitSel');if(us)us.onchange=()=>{const o=CS.mode,n=us.value;const so=buildSet(CS.work,o),sn=buildSet(CS.work,n);
+   const r=convertRange(CS.work,o,n,CS.from,CS.to);const ratio=sn.total/so.total;let a=CS.amt*ratio;a=a>=10?Math.round(a):Math.max(.5,Math.round(a*2)/2);
+   CS=Object.assign({},CS,{mode:n,from:r[0],to:r[1],amt:a});draw()};
   $('#bySeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{CS.by=b.dataset.b;draw()});
   const ps=$('#perSeg');if(ps)ps.querySelectorAll('button').forEach(b=>b.onclick=()=>{CS.per=b.dataset.p;draw()});
   const amt=$('#amt');if(amt){amt.oninput=()=>{CS.amt=parseFloat(amt.value)||0;refresh()};
-   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const step=CS.amt<1?.5:(CS.amt>=10?1:(CS.work==='gem'?.5:1));CS.amt=Math.max(.5,num((CS.amt||0)+(b.dataset.s==='+'?step:-step)));amt.value=CS.amt;refresh()})}
+   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const step=CS.amt<1?.5:(CS.amt>=10?(CS.mode==='pasuk'||CS.mode==='halacha'?5:1):(CS.mode==='daf'||CS.mode==='amud'?.5:1));CS.amt=Math.max(.5,num((CS.amt||0)+(b.dataset.s==='+'?step:-step)));amt.value=CS.amt;refresh()})}
   const tg=$('#target');if(tg)tg.oninput=()=>{if(tg.value){CS.target=tg.value;refresh()}};
   $('#start').oninput=e=>{if(e.target.value){CS.start=e.target.value;refresh()}};
   app.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{CS.days[+b.dataset.day]=!CS.days[+b.dataset.day];b.classList.toggle('on',CS.days[+b.dataset.day]);refresh()});
@@ -323,6 +422,7 @@ function vPlan(id){
  // catch-up: finish on same date at new pace from today
  const rest=s.rem-done;const Ld=countDays(t,s.fin,p.days);
  const need=Ld>0?rest/Ld:0;
+ SI=mkInfo(p,s.fin,num(p.amt)+' '+(p.amt===1?set.unit.one:set.unit.many)+' a '+p.per,parse(p.start)>t?parse(p.start):t);
  let cu='';
  if(rest<=0)cu='';
  else if(behind>0||t>parse(p.start))cu=`<div class="card"><div class="lab"><span>Catch up</span></div>
@@ -331,8 +431,8 @@ function vPlan(id){
   ${behind>0?`<div class="td" style="--c:var(--g)"><div class="c"></div><div class="m"><b>${fmtShort(learningDays(t,p.days,Math.ceil(rest/s.perLD-1e-9)))}</b><span>if you keep the same pace from today</span></div></div>`:''}
   ${Ld>0&&behind>0?`<button class="btn alt sm" id="applyCU" style="margin-top:10px">Use the faster pace</button>`:''}</div>`;
  view(`<div class="title2" style="--c:${WBY[p.work].c}"><div class="h he">${WBY[p.work].he}</div><div class="e">${esc(lab(set,p.from).en)} → ${esc(lab(set,p.to).en)}</div></div>
- <div class="res"><div class="k">Siyum</div><div class="big">${fmtEn(s.fin)}</div><div class="hd he">${fmtHe(s.fin)}</div>
- <div class="stats"><div><b>${Math.round(s.pct*100)}%</b><span>done</span></div><div><b>${rest.toLocaleString()}</b><span>${set.unit.many} left</span></div><div><b>${num(p.per==='week'?p.amt:p.amt)}</b><span>${set.unit.many} a ${p.per}</span></div></div></div>
+ <div class="res"><div class="k">Siyum</div><div class="big">${fmtEn(s.fin)}</div><div class="hd he">${fmtHe(s.fin)}</div>${spanHtml(spanTxt(parse(p.start)>t?parse(p.start):t,s.fin))}
+ <div class="stats"><div><b>${Math.round(s.pct*100)}%</b><span>done</span></div><div><b>${rest.toLocaleString()}</b><span>${set.unit.many} left</span></div><div><b>${num(p.per==='week'?p.amt:p.amt)}</b><span>${set.unit.many} a ${p.per}</span></div></div>${SHBTN}</div>
  ${rest>0?`<div class="card"><div class="lab"><span>Up next</span></div><div class="td" style="--c:${WBY[p.work].c}"><div class="c"></div><div class="m"><b class="he">${esc(lab(set,next).he)}</b><span>${esc(lab(set,next).en)}</span></div></div>
  <div class="row" style="margin-top:12px"><button class="btn alt sm" id="undo">Undo</button><button class="btn sm" id="did">Learned +${step}</button></div></div>`:`<div class="card" style="text-align:center"><div class="he" style="font-size:30px;color:var(--gold)">הדרן עלך</div><div style="margin-top:4px">Siyum! Yasher koach.</div></div>`}
  ${cu}
