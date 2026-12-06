@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Siyum Calculator</title>
+<meta name="description" content="Pick a sefer, set your pace, see your siyum date. Gemara, Mishnayos, Tanach, Chumash, Rambam, Kitzur Shulchan Aruch.">
+<meta name="theme-color" content="#f7f6f1">
+<meta property="og:title" content="Siyum Calculator">
+<meta property="og:description" content="Pick a sefer, set your pace, see your siyum date.">
+<meta property="og:image" content="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#285b46;--g2:#39765b;--gl:#e6eee8;--gold:#aa8847;--gold2:#f1ead9;--paper:#f6f5ef;--ink:#25332c;--mut:#69766e;--line:#e5e3da;--card:#fff;--on:#fff;--sh:rgba(31,92,70,.07)}
+html.dark{--g:#6fc9a2;--g2:#3f9a76;--gl:#25302a;--gold:#d4ac52;--gold2:#352c17;--paper:#14110d;--ink:#efe8d8;--mut:#a39b89;--line:#352e24;--card:#1e1a14;--on:#0c1812;--sh:rgba(0,0,0,.3)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,system-ui,'Segoe UI',sans-serif;font-size:16px}
+body{min-height:100vh;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.he{font-family:'Frank Ruhl Libre',Georgia,serif}
+header{position:sticky;top:0;z-index:20;background:var(--paper);padding:calc(10px + env(safe-area-inset-top)) 14px 8px;display:flex;align-items:center;gap:10px}
+header .t{flex:1;text-align:center;line-height:1.15;cursor:pointer}
+header .t b{display:block;font-family:Georgia,serif;font-weight:400;font-size:22px;color:var(--g)}
+header .t span{font-size:11px;letter-spacing:.14em;color:var(--mut);text-transform:uppercase}
+.ib{width:42px;height:42px;border:0;border-radius:12px;background:var(--gl);color:var(--g);display:grid;place-items:center;cursor:pointer;flex:none}
+.ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+main{max-width:560px;margin:0 auto;padding:6px 16px 20px}
+.hr{height:1px;background:var(--line);margin:0 28px}
+.hello{text-align:center;margin:20px 0 18px}
+.hello h1{font-family:Georgia,serif;font-weight:400;font-size:26px;margin:0;color:var(--ink)}
+.hello h1 em{font-style:normal;color:var(--gold)}
+.hello p{margin:6px 0 0;color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{position:relative;border:1px solid var(--line);background:var(--card);border-radius:18px;padding:16px 10px 14px;text-align:center;cursor:pointer;box-shadow:0 2px 10px var(--sh);overflow:hidden;transition:transform .12s}
+.tile:active{transform:scale(.97)}
+.tile:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--c)}
+.tile .h{font-size:30px;line-height:1.1;color:var(--c);font-weight:700;margin-top:4px}
+.tile .e{font-size:13px;color:var(--ink);margin-top:6px;font-weight:600}
+.tile .s{font-size:11px;color:var(--mut);margin-top:2px}
+h2{font-family:Georgia,serif;font-weight:400;font-size:18px;color:var(--g);margin:26px 2px 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 2px 10px var(--sh);margin-bottom:12px}
+.lab{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+select,input[type=number],input[type=date],input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px;appearance:none;-webkit-appearance:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%2369766e' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.row .n{flex:0 0 40%}
+.seg{display:flex;background:var(--gl);border-radius:12px;padding:3px;gap:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:transparent;color:var(--g);font:inherit;font-size:14px;font-weight:600;padding:9px 6px;border-radius:10px;cursor:pointer}
+.seg button.on{background:var(--card);box-shadow:0 1px 4px var(--sh)}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:46px;height:46px;border-radius:12px;border:0;background:var(--gl);color:var(--g);font-size:24px;cursor:pointer;flex:none}
+.step input{text-align:center;font-size:22px;font-weight:600}
+.step .u{flex:none;font-size:14px;color:var(--mut);min-width:64px}
+.chips{display:flex;gap:6px;justify-content:space-between;margin-top:12px}
+.chips button{flex:1;height:38px;border:1px solid var(--line);background:var(--paper);border-radius:10px;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.chips button.on{background:var(--g);color:var(--on);border-color:var(--g)}
+.link{background:none;border:0;color:var(--g);font:inherit;font-size:13px;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px 0}
+.res{background:linear-gradient(160deg,var(--g),var(--g2));color:#fff;border-radius:22px;padding:20px 16px;text-align:center;box-shadow:0 8px 24px var(--sh);margin:14px 0}
+html.dark .res{color:var(--on)}
+.res .k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.8}
+.res .big{font-family:Georgia,serif;font-size:32px;margin:6px 0 2px;line-height:1.1}
+.res .hd{font-size:20px;opacity:.95;color:#f3dfa8}
+.res .stats{display:flex;justify-content:space-around;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.22)}
+.res .stats b{display:block;font-size:22px;font-family:Georgia,serif}
+.res .stats span{font-size:11px;opacity:.8;letter-spacing:.06em;text-transform:uppercase}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;background:var(--g);color:var(--on);text-align:center;margin-top:10px}
+.btn.alt{background:var(--gl);color:var(--g)}
+.btn.sm{display:inline-block;width:auto;padding:9px 14px;font-size:14px;margin:0}
+.warn{color:#b0402f;font-size:14px;text-align:center;padding:10px}
+.plan{display:flex;gap:12px;align-items:center;cursor:pointer}
+.plan .ring{width:54px;height:54px;flex:none}
+.plan .m{flex:1;min-width:0}.plan .m b{display:block;font-size:15px}.plan .m span{font-size:13px;color:var(--mut)}
+.pill{font-size:12px;font-weight:700;color:var(--gold);background:var(--gold2);border-radius:999px;padding:3px 9px}
+.td{display:flex;align-items:center;gap:10px}
+.td .c{width:5px;align-self:stretch;border-radius:3px;background:var(--c)}
+.td .m{flex:1}.td .m small{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);display:block}
+.td .m b{font-size:20px;display:block;margin:2px 0}.td .m span{font-size:13px;color:var(--mut)}
+.empty{text-align:center;color:var(--mut);font-size:14px;padding:26px 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:9px 4px;border-top:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right;color:var(--mut);white-space:nowrap}
+.names input{margin-bottom:8px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.side{visibility:hidden;transition:transform .22s ease,visibility 0s .22s;position:fixed;top:0;bottom:0;left:0;width:272px;max-width:82vw;background:var(--paper);z-index:50;transform:translateX(-102%);padding:calc(18px + env(safe-area-inset-top)) 12px 18px;display:flex;flex-direction:column}
+.side.on{box-shadow:6px 0 24px rgba(0,0,0,.15);transform:none;visibility:visible;transition:transform .22s ease}
+.side h3{font-family:Georgia,serif;font-weight:400;color:var(--g);font-size:22px;margin:4px 10px 2px}
+.side .sub{font-size:11px;letter-spacing:.14em;color:var(--mut);margin:0 10px 14px;text-transform:uppercase}
+.side a,.side button.mi{display:flex;align-items:center;gap:12px;padding:13px 10px;border-radius:12px;color:var(--ink);text-decoration:none;font:inherit;font-size:16px;background:none;border:0;width:100%;text-align:left;cursor:pointer}
+.side a:active,.side button.mi:active{background:var(--gl)}
+.side svg{width:22px;height:22px;stroke:var(--g);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.side .ver{margin-top:auto;font-size:12px;color:var(--mut);padding:0 10px}
+.hint{font-size:12px;color:var(--mut);text-align:center;margin:8px 0 0;line-height:1.5}
+.back{display:flex;align-items:center;gap:6px}
+.title2{text-align:center;margin:12px 0 14px}
+.title2 .h{font-size:38px;color:var(--c);font-weight:700;line-height:1.1}
+.title2 .e{font-size:14px;color:var(--mut);margin-top:2px}
+</style>
+</head>
+<body>
+<header>
+  <button class="ib" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="t" id="home"><b>Siyum Calculator</b><span>סיום · Torah learning</span></div>
+  <button class="ib" id="shareBtn" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg></button>
+</header>
+<div class="hr"></div>
+<main id="app"></main>
+<div class="scrim" id="scrim"></div>
+<nav class="side" id="side">
+  <h3>Siyum Calculator</h3><div class="sub">Torah learning</div>
+  <a href="#/home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</a>
+  <a href="#/plans"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg>My plans</a>
+  <a href="#/today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Today's schedule</a>
+  <a href="#/split"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 1.5 6 5"/></svg>Group split</a>
+  <button class="mi" id="themeBtn"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg><span id="themeLab">Day</span></button>
+  <button class="mi" id="shareBtn2"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>Share the app</button>
+  <button class="mi" id="instBtn" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg>Install as app</button>
+  <div class="ver">Version 1.0 · Data: Sefaria, Hebcal</div>
+</nav>
+<script src="data.js"></script>
+<script>
+const D=window.DATA;
+const $=(s,r=document)=>r.querySelector(s);
+/* ---------- helpers ---------- */
+function heb(n){if(n<=0)return'';if(n===15)return'ט״ו';if(n===16)return'ט״ז';
+ const O=['','א','ב','ג','ד','ה','ו','ז','ח','ט'],T=['','י','כ','ל','מ','נ','ס','ע','פ','צ'];let s='';
+ while(n>=400){s+='ת';n-=400}
+ const h=['','ק','ר','ש','ת'];if(n>=100){s+=h[Math.floor(n/100)];n%=100}
+ if(n===15){s+='טו';n=0}else if(n===16){s+='טז';n=0}
+ s+=T[Math.floor(n/10)]+O[n%10];
+ return s.length===1?s+'׳':s.slice(0,-1)+'״'+s.slice(-1)}
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const fmtEn=d=>d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+const fmtShort=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+function fmtHe(d){try{const p=new Intl.DateTimeFormat('he-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}).formatToParts(d);
+ const g=t=>(p.find(x=>x.type===t)||{}).value||'';const day=parseInt(g('day')),yr=parseInt(g('year'));let mo=g('month');
+ if(!day||!yr)return'';return heb(day)+' ב'+mo+' '+heb(yr%1000)}catch(e){return''}}
+function fmtHeEn(d){try{return new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}).format(d).replace(/ ?(AM|ERA\d)/,'')}catch(e){return''}}
+const num=v=>Math.round(v*10)/10;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- sefarim ---------- */
+const SEC_EN={Zeraim:'Seder Zeraim',Moed:'Seder Moed',Nashim:'Seder Nashim',Nezikin:'Seder Nezikin',Kodashim:'Seder Kodashim',Tahorot:'Seder Taharos','Seder Zeraim':'Seder Zeraim','Seder Moed':'Seder Moed','Seder Nashim':'Seder Nashim','Seder Nezikin':'Seder Nezikin','Seder Kodashim':'Seder Kodashim','Seder Tahorot':'Seder Taharos',Torah:'Torah',Neviim:'Neviim',Kesuvim:'Kesuvim','Sefer Madda':'Sefer Hamada','Sefer Ahavah':'Sefer Ahavah','Sefer Zemanim':'Sefer Zemanim','Sefer Nashim':'Sefer Nashim','Sefer Kedushah':'Sefer Kedushah','Sefer Haflaah':'Sefer Hafla’ah','Sefer Zeraim':'Sefer Zeraim','Sefer Avodah':'Sefer Avodah','Sefer Korbanot':'Sefer Korbanos','Sefer Taharah':'Sefer Taharah','Sefer Nezikim':'Sefer Nezikin','Sefer Kinyan':'Sefer Kinyan','Sefer Mishpatim':'Sefer Mishpatim','Sefer Shoftim':'Sefer Shoftim'};
+const SEC_HE={Zeraim:'סדר זרעים',Moed:'סדר מועד',Nashim:'סדר נשים',Nezikin:'סדר נזיקין',Kodashim:'סדר קדשים',Tahorot:'סדר טהרות'};
+const WORKS=[
+ {id:'gem',he:'גמרא',en:'Gemara',sub:'Shas Bavli · 2,711 dapim',c:'#285b46',u:{one:'daf',many:'dapim',he:'דפים'}},
+ {id:'mis',he:'משנה',en:'Mishnayos',sub:'63 masechtos · 4,192',c:'#8a6a2c',u:{one:'mishnah',many:'mishnayos',he:'משניות'}},
+ {id:'tan',he:'תנ״ך',en:'Tanach',sub:'24 sefarim · 929 perakim',c:'#2f6b86',u:{one:'perek',many:'perakim',he:'פרקים'}},
+ {id:'chu',he:'חומש',en:'Chumash',sub:'54 parshiyos · 187 perakim',c:'#7b4f8f',u:{one:'parsha',many:'parshiyos',he:'פרשיות'}},
+ {id:'ram',he:'רמב״ם',en:'Rambam',sub:'Mishneh Torah · 1,006 perakim',c:'#a14b3b',u:{one:'perek',many:'perakim',he:'פרקים'}},
+ {id:'kit',he:'קיצור שו״ע',en:'Kitzur Shulchan Aruch',sub:'221 simanim',c:'#4d7a3a',u:{one:'siman',many:'simanim',he:'סימנים'}}
+];
+const WBY=Object.fromEntries(WORKS.map(w=>[w.id,w]));
+const cache={};
+/* a "set" = {groups:[{he,en,sec,n,base,label(i)->{he,en}}], total, unit} ; atoms are global indexes */
+function buildSet(id,mode){
+ const key=id+':'+(mode||'');if(cache[key])return cache[key];
+ let groups=[],unit=WBY[id].u;
+ const perekLabel=(k,parts,pi)=>({he:'פרק '+heb(k),en:'Perek '+k});
+ if(id==='gem')groups=D.gem.map(g=>({he:g.he,en:g.en,sec:g.sec,n:g.n,label:i=>({he:'דף '+heb(g.first+i),en:'Daf '+(g.first+i)})}));
+ else if(id==='mis'){
+  if(mode==='perek'){unit={one:'perek',many:'perakim',he:'פרקים'};
+   groups=D.mis.map(g=>({he:g.he,en:g.en,sec:g.sec,n:g.ch.length,label:i=>perekLabel(i+1)}))}
+  else groups=D.mis.map(g=>{const cum=[0];g.ch.forEach(x=>cum.push(cum[cum.length-1]+x));
+   return {he:g.he,en:g.en,sec:g.sec,n:g.n,ch:g.ch,label:i=>{let c=0;while(cum[c+1]<=i)c++;const m=i-cum[c]+1;return{he:'פרק '+heb(c+1)+' משנה '+heb(m),en:(c+1)+':'+m}}}})}
+ else if(id==='tan'||(id==='chu'&&mode==='perek')){
+  const src=id==='tan'?D.tan:D.tan.slice(0,5);
+  groups=src.map(g=>({he:g.he,en:g.en,sec:g.sec,n:g.n,label:i=>{let k=i,p=0;while(k>=g.parts[p].n){k-=g.parts[p].n;p++}
+   const pt=g.parts[p];k++;if(g.parts.length===1)return perekLabel(k);
+   const pe=pt.he.length===1?pt.he+'׳':pt.he;return{he:pe+' · '+heb(k),en:pt.en+' · '+k}}}));
+  if(id==='chu')unit={one:'perek',many:'perakim',he:'פרקים'}}
+ else if(id==='chu'){const books=['Genesis','Exodus','Leviticus','Numbers','Deuteronomy'];
+  groups=D.tan.slice(0,5).map((b,bi)=>{const ps=D.par.filter(p=>p.book===books[bi]);return{he:b.he,en:b.en,sec:'Chumash',n:ps.length,label:i=>({he:'פרשת '+ps[i].he,en:ps[i].en})}})}
+ else if(id==='ram')groups=D.ram.map(g=>({he:g.he,en:g.en,sec:g.sec,sech:g.sech,n:g.n,label:i=>perekLabel(i+1)}));
+ else if(id==='kit')groups=[{he:'קיצור שולחן ערוך',en:'Kitzur Shulchan Aruch',sec:'',n:221,label:i=>({he:'סימן '+heb(i+1),en:'Siman '+(i+1)})}];
+ let base=0;groups.forEach(g=>{g.base=base;base+=g.n});
+ return cache[key]={id,mode,groups,total:base,unit};
+}
+function locate(set,a){let g=set.groups.length-1;while(set.groups[g].base>a)g--;return{g,i:a-set.groups[g].base}}
+function lab(set,a){const {g,i}=locate(set,a);const G=set.groups[g],l=G.label(i);return{he:(set.groups.length>1?G.he+' ':'')+l.he,en:(set.groups.length>1?G.en+' ':'')+l.en}}
+const secName=(g)=>g.sec&&(g.sech||SEC_HE[g.sec])?{en:SEC_EN[g.sec]||g.sec,he:g.sech||SEC_HE[g.sec]}:{en:SEC_EN[g.sec]||g.sec,he:''};
+const modesOf=id=>id==='mis'?[['mishnah','Mishnayos'],['perek','Perakim']]:id==='chu'?[['parsha','Parshiyos'],['perek','Perakim']]:null;
+
+/* ---------- state ---------- */
+let plans=store.get('sc_plans',[]);
+const savePlans=()=>store.set('sc_plans',plans);
+let theme=store.get('sc_theme','day');
+function applyTheme(){const dark=theme==='night'||(theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark);
+ $('#themeLab').textContent=theme==='day'?'Day mode':theme==='night'?'Night mode':'Auto mode';
+ document.querySelector('meta[name=theme-color]').content=dark?'#14110d':'#f6f5ef'}
+$('#themeBtn').onclick=()=>{theme=theme==='day'?'night':theme==='night'?'auto':'day';store.set('sc_theme',theme);applyTheme()};
+applyTheme();
+const menu=on=>{$('#side').classList.toggle('on',on);$('#scrim').classList.toggle('on',on)};
+$('#menuBtn').onclick=()=>menu(true);$('#scrim').onclick=()=>menu(false);
+$('#side').addEventListener('click',e=>{if(e.target.closest('a'))menu(false)});
+$('#home').onclick=()=>location.hash='#/home';
+async function share(){const data={title:'Siyum Calculator',text:'Pick a sefer, set your pace, see your siyum date.',url:location.origin+location.pathname};
+ try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(data.url);alert('Link copied')}}catch(e){}}
+$('#shareBtn').onclick=share;$('#shareBtn2').onclick=()=>{menu(false);share()};
+let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#instBtn').style.display='flex'});
+$('#instBtn').onclick=()=>{menu(false);deferred&&deferred.prompt()};
+
+/* ---------- calc engine ---------- */
+function learningDays(from,days,count){ // date of Nth learning day starting at 'from'
+ let d=new Date(from),c=0,guard=0;while(guard++<40000){if(days[d.getDay()]){c++;if(c===count)return d}d=addD(d,1)}return d}
+function countDays(from,to,days){let c=0,d=new Date(from),guard=0;while(d<=to&&guard++<40000){if(days[d.getDay()])c++;d=addD(d,1)}return c}
+const ring=(p,size=54)=>{const r=22,C=2*Math.PI*r;return `<svg class="ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="${r}" fill="none" stroke="var(--gl)" stroke-width="6"/><circle cx="27" cy="27" r="${r}" fill="none" stroke="var(--gold)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 27 27)"/><text x="27" y="31" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${Math.round(p*100)}%</text></svg>`};
+const DAYN=['S','M','T','W','T','F','S'];
+
+/* ---------- range picker widget ---------- */
+function picker(set,st){ // st:{from,to} atoms ; returns html
+ const opt=(sel,which)=>{const {g,i}=locate(set,st[which]);let h='';let cur='';
+  set.groups.forEach((G,gi)=>{const s=secName(G);if(s.en!==cur){if(cur!==''||gi>0)h+='</optgroup>';h+=`<optgroup label="${esc(s.en)}${s.he?' · '+esc(s.he):''}">`;cur=s.en}
+   h+=`<option value="${gi}" ${gi===g?'selected':''}>${esc(G.he)} · ${esc(G.en)}</option>`});h+='</optgroup>';
+  const G=set.groups[g];let ni='';for(let k=0;k<G.n;k++){const l=G.label(k);ni+=`<option value="${k}" ${k===i?'selected':''}>${esc(l.en)}</option>`}
+  const single=set.groups.length===1;
+  return `<div class="row">${single?'':`<select data-w="${which}" data-k="g">${h}</select>`}<select class="${single?'':'n'}" data-w="${which}" data-k="i">${ni}</select></div>`};
+ return `<div class="card"><div class="lab"><span>Start from</span></div>${opt(0,'from')}
+ <div class="lab" style="margin-top:14px"><span>Until</span><span><button class="link" data-act="whole">Whole sefer</button>${set.groups.length>1?' · <button class="link" data-act="only">Only this one</button>':''}</span></div>${opt(0,'to')}</div>`}
+function bindPicker(root,set,st,onchange){
+ root.querySelectorAll('select[data-w]').forEach(s=>s.onchange=()=>{const w=s.dataset.w;const {g,i}=locate(set,st[w]);
+  if(s.dataset.k==='g'){const ng=+s.value;st[w]=set.groups[ng].base+(w==='to'?set.groups[ng].n-1:0)}
+  else st[w]=set.groups[g].base+(+s.value);
+  if(st.to<st.from){if(w==='from')st.to=st.from;else st.from=st.to}onchange(true)});
+ root.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{if(b.dataset.act==='whole'){st.from=0;st.to=set.total-1}
+  else{const {g}=locate(set,st.from);st.to=set.groups[g].base+set.groups[g].n-1}onchange(true)})}
+
+/* ---------- views ---------- */
+const app=$('#app');
+function view(h){app.innerHTML=h;scrollTo(0,0)}
+function vHome(){
+ const tiles=WORKS.map(w=>`<div class="tile" style="--c:${w.c}" data-go="#/calc/${w.id}"><div class="h he">${w.he}</div><div class="e">${w.en}</div><div class="s">${w.sub}</div></div>`).join('');
+ const mine=plans.length?`<h2>My plans</h2>`+plans.map(planCard).join(''):'';
+ view(`<div class="hello"><h1>When is your <em>siyum</em>?</h1><p>Pick a sefer. Set your pace.</p></div><div class="grid">${tiles}</div>${mine}${todayStrip()}`);
+ bindGo()}
+function todayStrip(){const t=todayRefs();if(!t)return'';
+ const w=t.filter(x=>x.lines).slice(0,3);
+ return `<h2>Learning today</h2>`+w.map(x=>`<div class="card td" style="--c:${x.c}"><div class="c"></div><div class="m"><small>${x.name}</small><b class="he">${x.he}</b><span>${x.en}</span></div></div>`).join('')+`<button class="link" data-go="#/today" style="display:block;margin:0 auto">Full schedule</button>`}
+function bindGo(){app.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>location.hash=e.dataset.go)}
+function planStats(p){const set=buildSet(p.work,p.mode);const rem=p.to-p.from+1;const ld=p.days.filter(Boolean).length||1;
+ const perLD=p.per==='week'?p.amt/ld:p.amt;const need=Math.ceil(rem/perLD-1e-9);const fin=learningDays(parse(p.start),p.days,need);
+ return{set,rem,perLD,need,fin,pct:Math.min(1,(p.done||0)/rem)}}
+function planCard(p){const s=planStats(p);const a=lab(s.set,p.from),b=lab(s.set,p.to);
+ return `<div class="card plan" data-go="#/plan/${p.id}">${ring(s.pct)}<div class="m"><b>${esc(WBY[p.work].en)}</b><span>${esc(a.en)} → ${esc(b.en)}</span><br><span>Siyum ${fmtShort(s.fin)}</span></div></div>`}
+function calcHtml(st){ // st: work, mode, from,to, amt, per, days, start, by, target
+ const set=buildSet(st.work,st.mode);const w=WBY[st.work];
+ const rem=st.to-st.from+1;const ld=st.days.filter(Boolean).length;
+ let res='';
+ if(!ld)res='<div class="warn">Pick at least one learning day.</div>';
+ else if(st.by==='pace'){
+  const perLD=st.per==='week'?st.amt/ld:st.amt;
+  if(!(perLD>0))res='<div class="warn">Set how much you learn.</div>';
+  else{const need=Math.ceil(rem/perLD-1e-9);const fin=learningDays(parse(st.start),st.days,need);
+   res=resBox('Your siyum',fin,[[rem.toLocaleString(),'to learn '+set.unit.many],[need.toLocaleString(),'learning days'],[num(need/ld).toLocaleString(),'weeks']])}}
+ else{const t=parse(st.target);const L=countDays(parse(st.start),t,st.days);
+  if(t<parse(st.start)||L<1)res='<div class="warn">Pick a date after the start.</div>';
+  else{const perLD=rem/L;const wk=perLD*ld;
+   res=`<div class="res"><div class="k">To finish by ${fmtShort(t)}</div><div class="big">${num(perLD)} ${perLD===1?set.unit.one:set.unit.many} a day</div><div class="hd he">${fmtHe(t)}</div>
+   <div class="stats"><div><b>${num(wk)}</b><span>per week</span></div><div><b>${rem.toLocaleString()}</b><span>to learn</span></div><div><b>${L}</b><span>learning days</span></div></div></div>`}}
+ const modes=modesOf(st.work);
+ return `<div class="title2" style="--c:${w.c}"><div class="h he">${w.he}</div><div class="e">${w.en}</div></div>
+ ${modes?`<div class="seg" id="modeSeg">${modes.map(m=>`<button data-m="${m[0]}" class="${st.mode===m[0]?'on':''}">${m[1]}</button>`).join('')}</div>`:''}
+ <div id="pk">${picker(set,st)}</div>
+ <div class="seg" id="bySeg"><button data-b="pace" class="${st.by==='pace'?'on':''}">I set the pace</button><button data-b="date" class="${st.by==='date'?'on':''}">I set the date</button></div>
+ <div class="card">${st.by==='pace'?`<div class="lab"><span>I learn</span></div>
+  <div class="step"><button data-s="-">−</button><input type="number" id="amt" inputmode="decimal" min="0.1" step="any" value="${st.amt}"><button data-s="+">+</button><div class="u">${set.unit.many}</div></div>
+  <div class="seg" style="margin:12px 0 0" id="perSeg"><button data-p="day" class="${st.per==='day'?'on':''}">a day</button><button data-p="week" class="${st.per==='week'?'on':''}">a week</button></div>`
+  :`<div class="lab"><span>Siyum date</span></div><input type="date" id="target" value="${st.target}" min="${st.start}">`}
+  <div class="lab" style="margin:14px 0 0"><span>Learning days</span><span><button class="link" data-d="all">Daily</button> · <button class="link" data-d="noshabbos">No Shabbos</button></span></div>
+  <div class="chips">${DAYN.map((d,i)=>`<button data-day="${i}" class="${st.days[i]?'on':''}">${d}</button>`).join('')}</div>
+  <div class="lab" style="margin:14px 0 8px"><span>Starting</span></div><input type="date" id="start" value="${st.start}"></div>
+ <div id="res">${res}</div>`}
+function resBox(k,fin,stats){return `<div class="res"><div class="k">${k}</div><div class="big">${fmtEn(fin)}</div><div class="hd he">${fmtHe(fin)}</div><div style="font-size:12px;opacity:.75;margin-top:2px">${fmtHeEn(fin)}</div>
+ <div class="stats">${stats.map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div></div>`}
+const defDays=()=>[true,true,true,true,true,true,true];
+function newState(work,mode){const set=buildSet(work,mode);const t=ymd(today());
+ const defAmt={gem:1,mis:2,tan:1,chu:1,ram:1,kit:1}[work];
+ return{work,mode,from:0,to:set.total-1,amt:defAmt,per:'day',days:defDays(),start:t,by:'pace',target:ymd(addD(today(),365))}}
+let CS=null;
+function vCalc(work){
+ const modes=modesOf(work);
+ if(!CS||CS.work!==work)CS=newState(work,modes?modes[0][0]:undefined);
+ draw();
+ function draw(){
+  view(calcHtml(CS)+`<button class="btn" id="save">Save as a plan</button><p class="hint">Counts ${buildSet(CS.work,CS.mode).unit.many} from ${esc(srcOf(CS.work))}.</p>`);
+  wire()}
+ function refresh(){ // keep focus: only update result
+  const html=calcHtml(CS);const tmp=document.createElement('div');tmp.innerHTML=html;$('#res').innerHTML=tmp.querySelector('#res').innerHTML}
+ function wire(){
+  const set=buildSet(CS.work,CS.mode);
+  const rebind=()=>{$('#pk').innerHTML=picker(set,CS);bindPicker($('#pk'),set,CS,rebind);refresh()};bindPicker($('#pk'),set,CS,rebind);
+  const ms=$('#modeSeg');if(ms)ms.querySelectorAll('button').forEach(b=>b.onclick=()=>{const keep={amt:CS.amt,per:CS.per,days:CS.days,start:CS.start,by:CS.by,target:CS.target};CS=Object.assign(newState(CS.work,b.dataset.m),keep);draw()});
+  $('#bySeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{CS.by=b.dataset.b;draw()});
+  const ps=$('#perSeg');if(ps)ps.querySelectorAll('button').forEach(b=>b.onclick=()=>{CS.per=b.dataset.p;draw()});
+  const amt=$('#amt');if(amt){amt.oninput=()=>{CS.amt=parseFloat(amt.value)||0;refresh()};
+   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const step=CS.amt<1?.5:(CS.amt>=10?1:(CS.work==='gem'?.5:1));CS.amt=Math.max(.5,num((CS.amt||0)+(b.dataset.s==='+'?step:-step)));amt.value=CS.amt;refresh()})}
+  const tg=$('#target');if(tg)tg.oninput=()=>{if(tg.value){CS.target=tg.value;refresh()}};
+  $('#start').oninput=e=>{if(e.target.value){CS.start=e.target.value;refresh()}};
+  app.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{CS.days[+b.dataset.day]=!CS.days[+b.dataset.day];b.classList.toggle('on',CS.days[+b.dataset.day]);refresh()});
+  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{CS.days=b.dataset.d==='all'?defDays():[true,true,true,true,true,true,false];draw()});
+  $('#save').onclick=()=>{
+   if(CS.by==='date'){const t=parse(CS.target),ld=CS.days.filter(Boolean).length,L=countDays(parse(CS.start),t,CS.days);if(L<1||!ld)return;CS.per='day';CS.amt=Math.ceil((CS.to-CS.from+1)/L*100)/100}
+   const p={id:'p'+Date.now(),work:CS.work,mode:CS.mode,from:CS.from,to:CS.to,amt:CS.amt,per:CS.per,days:CS.days.slice(),start:CS.start,done:0};
+   plans.unshift(p);savePlans();location.hash='#/plan/'+p.id}}
+}
+const srcOf=w=>({gem:'the Daf Yomi cycle (Vilna Shas, including Shekalim)',mis:'Sefaria',tan:'Sefaria',chu:'Sefaria',ram:'Sefaria',kit:'Sefaria'}[w]);
+function vPlans(){
+ view(plans.length?`<h2 style="margin-top:14px">My plans</h2>`+plans.map(planCard).join(''):`<div class="empty">No plans yet.<br>Pick a sefer on the home page and save one.</div><button class="btn" data-go="#/home">Choose a sefer</button>`);bindGo()}
+function vPlan(id){
+ const p=plans.find(x=>x.id===id);if(!p){location.hash='#/plans';return}
+ const s=planStats(p);const set=s.set;const done=Math.min(p.done||0,s.rem);const next=p.from+done;
+ const step=Math.max(1,Math.round(s.perLD));
+ const t=today();const ldToday=countDays(parse(p.start),t,p.days);
+ const shouldBe=Math.min(s.rem,Math.floor(ldToday*s.perLD+1e-9));
+ const behind=shouldBe-done;
+ // catch-up: finish on same date at new pace from today
+ const rest=s.rem-done;const Ld=countDays(t,s.fin,p.days);
+ const need=Ld>0?rest/Ld:0;
+ let cu='';
+ if(rest<=0)cu='';
+ else if(behind>0||t>parse(p.start))cu=`<div class="card"><div class="lab"><span>Catch up</span></div>
+  ${behind>0?`<div style="font-size:15px;margin-bottom:8px">You are <b>${num(behind)} ${set.unit.many}</b> behind the plan.</div>`:`<div style="font-size:15px;margin-bottom:8px">You are on track.</div>`}
+  ${Ld>0?`<div class="td" style="--c:var(--gold)"><div class="c"></div><div class="m"><b>${num(need)} ${set.unit.many} a day</b><span>to still finish ${fmtShort(s.fin)}</span></div></div>`:''}
+  ${behind>0?`<div class="td" style="--c:var(--g)"><div class="c"></div><div class="m"><b>${fmtShort(learningDays(t,p.days,Math.ceil(rest/s.perLD-1e-9)))}</b><span>if you keep the same pace from today</span></div></div>`:''}
+  ${Ld>0&&behind>0?`<button class="btn alt sm" id="applyCU" style="margin-top:10px">Use the faster pace</button>`:''}</div>`;
+ view(`<div class="title2" style="--c:${WBY[p.work].c}"><div class="h he">${WBY[p.work].he}</div><div class="e">${esc(lab(set,p.from).en)} → ${esc(lab(set,p.to).en)}</div></div>
+ <div class="res"><div class="k">Siyum</div><div class="big">${fmtEn(s.fin)}</div><div class="hd he">${fmtHe(s.fin)}</div>
+ <div class="stats"><div><b>${Math.round(s.pct*100)}%</b><span>done</span></div><div><b>${rest.toLocaleString()}</b><span>${set.unit.many} left</span></div><div><b>${num(p.per==='week'?p.amt:p.amt)}</b><span>${set.unit.many} a ${p.per}</span></div></div></div>
+ ${rest>0?`<div class="card"><div class="lab"><span>Up next</span></div><div class="td" style="--c:${WBY[p.work].c}"><div class="c"></div><div class="m"><b class="he">${esc(lab(set,next).he)}</b><span>${esc(lab(set,next).en)}</span></div></div>
+ <div class="row" style="margin-top:12px"><button class="btn alt sm" id="undo">Undo</button><button class="btn sm" id="did">Learned +${step}</button></div></div>`:`<div class="card" style="text-align:center"><div class="he" style="font-size:30px;color:var(--gold)">הדרן עלך</div><div style="margin-top:4px">Siyum! Yasher koach.</div></div>`}
+ ${cu}
+ <button class="btn alt" id="del" style="color:#b0402f">Delete plan</button>`);
+ $('#did')&&($('#did').onclick=()=>{p.done=Math.min(s.rem,done+step);savePlans();vPlan(id)});
+ $('#undo')&&($('#undo').onclick=()=>{p.done=Math.max(0,done-step);savePlans();vPlan(id)});
+ $('#applyCU')&&($('#applyCU').onclick=()=>{p.from=next;p.done=0;p.start=ymd(t);p.amt=Math.ceil(need*100)/100;p.per='day';savePlans();vPlan(id)});
+ $('#del').onclick=()=>{if(confirm('Delete this plan?')){plans=plans.filter(x=>x.id!==id);savePlans();location.hash='#/plans'}}}
+
+/* today's schedule */
+function todayRefs(){const st=parse(D.sch.start);const k=Math.round((today()-st)/864e5);if(k<0||k>=D.sch.daf.length)return null;
+ const mk=(name,c,arr,set)=>{const e=D.sch[arr][k];if(!e||!e.length)return{name,c,lines:0};
+  const a=e.map(([g,x,y])=>{const G=set.groups[g];const l1=G.label(x),l2=G.label(y);
+   if(arr==='daf')return{he:G.he+' '+l1.he,en:G.en+' '+l1.en,at:G.base+x,to:G.base+y};
+   if(arr==='mis'){const c1=l1.en.split(':'),c2=l2.en.split(':');const same=c1[0]===c2[0];
+   return{he:G.he+' '+l1.he+(x!==y?'–'+(same?heb(+c2[1]):l2.he):''),en:G.en+' '+l1.en+(x!==y?'–'+(same?c2[1]:l2.en):''),at:G.base+x,to:G.base+y}}
+   return{he:G.he+' '+l1.he+(x!==y?' – '+l2.he:''),en:G.en+' · '+l1.en+(x!==y?'–'+(l2.en.replace('Perek ','')):''),at:G.base+x,to:G.base+y}});
+  return{name,c,lines:1,he:a.map(z=>z.he).join(' · '),en:a.map(z=>z.en).join(' + '),first:a[0].at,work:set.id,item:a}};
+ const gem=buildSet('gem'),mis=buildSet('mis','mishnah'),ram=buildSet('ram');
+ const out=[mk('Daf Yomi','#285b46','daf',gem),mk('Mishnah Yomis','#8a6a2c','mis',mis),mk('Rambam · 1 perek','#a14b3b','r1',ram),mk('Rambam · 3 perakim','#a14b3b','r3',ram)];
+ out[0].work='gem';out[1].work='mis';out[2].work='ram';out[3].work='ram';return out}
+function vToday(){
+ const t=todayRefs();const d=today();
+ if(!t){view('<div class="empty">The schedule does not cover today.</div>');return}
+ view(`<div class="title2"><div class="e" style="font-size:16px;color:var(--ink)">${fmtEn(d)}</div><div class="he" style="color:var(--gold);font-size:20px">${fmtHe(d)}</div></div>`+
+ t.map((x,i)=>x.lines?`<div class="card"><div class="td" style="--c:${x.c}"><div class="c"></div><div class="m"><small>${x.name}</small><b class="he">${x.he}</b><span>${x.en}</span></div></div>
+  <button class="btn alt sm" data-plan="${i}" style="margin-top:10px">Plan from here</button></div>`:'').join('')+
+ `<p class="hint">Daf Yomi, Mishnah Yomis and Daily Rambam, per Hebcal. Bavli Daf Yomi cycle 14.</p>`);
+ app.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{const x=t[+b.dataset.plan];const mode=x.work==='mis'?'mishnah':undefined;
+  CS=newState(x.work,mode);CS.from=x.first;location.hash='#/calc/'+x.work})}
+
+/* group split */
+let GS={work:'gem',mode:undefined,from:0,to:0,names:['','','']};
+function vSplit(){
+ const modes=modesOf(GS.work);if(modes&&!GS.mode)GS.mode=modes[0][0];if(!modes)GS.mode=undefined;
+ const set=buildSet(GS.work,GS.mode);if(GS.to===0||GS.to>=set.total)GS.to=set.groups[0].base+set.groups[0].n-1;
+ if(GS.from>GS.to)GS.from=0;
+ const people=GS.names.map((n,i)=>(n||'').trim()||'Person '+(i+1));
+ const rem=GS.to-GS.from+1,n=GS.names.length;
+ let a=GS.from;const parts=people.map((nm,i)=>{const sz=Math.floor(rem/n)+(i<rem%n?1:0);const s=a;a+=sz;return{nm,s,e:s+sz-1,sz}}).filter(p=>p.sz>0);
+ const txt='Siyum Calculator – '+WBY[GS.work].en+'\n'+parts.map(p=>`${p.nm}: ${lab(set,p.s).en} – ${lab(set,p.e).en} (${p.sz})`).join('\n');
+ view(`<div class="title2"><div class="h he" style="color:var(--g)">חברותא</div><div class="e">Split a sefer between a few people</div></div>
+ <div class="card"><div class="lab"><span>Sefer</span></div><select id="gw">${WORKS.map(w=>`<option value="${w.id}" ${w.id===GS.work?'selected':''}>${w.en} · ${w.he}</option>`).join('')}</select>
+ ${modes?`<div class="seg" style="margin:10px 0 0">${modes.map(m=>`<button data-m="${m[0]}" class="${GS.mode===m[0]?'on':''}">${m[1]}</button>`).join('')}</div>`:''}</div>
+ <div id="pk">${picker(set,GS)}</div>
+ <div class="card names"><div class="lab"><span>People</span><span><button class="link" id="addp">Add</button>${n>2?' · <button class="link" id="remp">Remove</button>':''}</span></div>
+ ${GS.names.map((x,i)=>`<input type="text" data-n="${i}" placeholder="Person ${i+1}" value="${esc(x)}">`).join('')}</div>
+ <div class="card"><div class="lab"><span>Who learns what</span></div><table>${parts.map(p=>`<tr><td><b>${esc(p.nm)}</b><br><span style="color:var(--mut);font-size:13px">${esc(lab(set,p.s).en)} – ${esc(lab(set,p.e).en)}</span></td><td>${p.sz} ${set.unit.many}</td></tr>`).join('')}</table></div>
+ <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Send on WhatsApp</a>
+ <button class="btn alt" id="cp">Copy list</button>`);
+ $('#gw').onchange=e=>{GS={work:e.target.value,mode:undefined,from:0,to:0,names:GS.names};vSplit()};
+ app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{GS={work:GS.work,mode:b.dataset.m,from:0,to:0,names:GS.names};vSplit()});
+ bindPicker($('#pk'),set,GS,()=>vSplit());
+ app.querySelectorAll('[data-n]').forEach(i=>i.oninput=()=>{GS.names[+i.dataset.n]=i.value});
+ app.querySelectorAll('[data-n]').forEach(i=>i.onblur=()=>vSplit());
+ $('#addp').onclick=()=>{GS.names.push('');vSplit()};$('#remp')&&($('#remp').onclick=()=>{GS.names.pop();vSplit()});
+ $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('#cp').textContent='Copied'}catch(e){}}}
+
+/* router */
+function route(){
+ const h=location.hash||'#/home';const [,r,a]=h.split('/');
+ menu(false);
+ if(r==='calc'&&WBY[a])vCalc(a);else if(r==='plans')vPlans();else if(r==='plan')vPlan(a);else if(r==='today')vToday();else if(r==='split')vSplit();else vHome()}
+addEventListener('hashchange',route);route();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script src="integrations.js"></script>
+<script src="feedback.js"></script>
+</body>
+</html>
