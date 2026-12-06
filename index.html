@@ -266,20 +266,22 @@ async function drawCard(i){
  const SER='Georgia,serif',HE='"Frank Ruhl Libre",Georgia,serif';
  fit('Siyum Calculator','600 #px '+SER,800,54,135,'#14532d');
  x.fillStyle='#b8912f';x.fillRect(470,168,140,4);
- fit(i.workHe,'700 #px '+HE,800,150,330,'#14532d');
- fit(i.workEn,'400 #px '+SER,820,46,396,'#3c4a3f');
- fit(i.rangeEn,'400 #px '+SER,880,34,462,'#3c4a3f');
- fit(i.rangeHe,'400 #px '+HE,880,38,512,'#6b6a5a');
+ fit(i.workHe,'700 #px '+HE,800,140,295,'#14532d');
+ fit(i.workEn,'400 #px '+SER,820,44,352,'#3c4a3f');
+ fit(i.rangeEn,'400 #px '+SER,880,32,410,'#3c4a3f');
+ fit(i.rangeHe,'400 #px '+HE,880,36,456,'#6b6a5a');
+ const rr=(px,py,tw,th,r,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(px+r,py);x.arcTo(px+tw,py,px+tw,py+th,r);x.arcTo(px+tw,py+th,px,py+th,r);x.arcTo(px,py+th,px,py,r);x.arcTo(px,py,px+tw,py,r);x.closePath();x.fill()};
+ let z=60;do{x.font='700 '+z+'px '+SER;z-=2}while(x.measureText(i.pace).width>780&&z>24);
+ const pw=x.measureText(i.pace).width+90;rr(540-pw/2,488,pw,100,50,'#14532d');
+ x.fillStyle='#f6f1e5';x.fillText(i.pace,540,488+66);
+ fit(i.days,'400 #px '+SER,860,30,632,'#6b6a5a');
  try{x.letterSpacing='8px'}catch(e){}
- fit('SIYUM','600 #px '+SER,300,28,600,'#8a6d2f');
+ fit('SIYUM','600 #px '+SER,300,28,708,'#8a6d2f');
  try{x.letterSpacing='0px'}catch(e){}
- fit(i.finEn,'700 #px '+SER,900,70,688,'#14532d');
- fit(i.finHe,'700 #px '+HE,900,66,772,'#8a6d2f');
- x.font='600 34px '+SER;const tw=x.measureText(i.span).width+64,th=64,px=540-tw/2,py=806,r=32;
- x.fillStyle='#e6efe9';x.beginPath();x.moveTo(px+r,py);x.arcTo(px+tw,py,px+tw,py+th,r);x.arcTo(px+tw,py+th,px,py+th,r);x.arcTo(px,py+th,px,py,r);x.arcTo(px,py,px+tw,py,r);x.closePath();x.fill();
- x.fillStyle='#14532d';x.fillText(i.span,540,py+43);
- fit(i.pace,'600 #px '+SER,860,42,925,'#14532d');
- fit(i.days,'400 #px '+SER,860,32,970,'#6b6a5a');
+ fit(i.finEn,'700 #px '+SER,900,70,790,'#14532d');
+ fit(i.finHe,'700 #px '+HE,900,64,868,'#8a6d2f');
+ x.font='600 34px '+SER;const tw=x.measureText(i.span).width+64;rr(540-tw/2,898,tw,64,32,'#e6efe9');
+ x.fillStyle='#14532d';x.fillText(i.span,540,898+43);
  fit('https://siyum-calculator.web.app','400 #px '+SER,860,32,1008,'#8a6d2f');
  return c}
 async function openShare(){const i=SI;if(!i)return;const bg=$('#shbg');const txt=shareText(i);
