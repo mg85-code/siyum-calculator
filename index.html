@@ -255,7 +255,7 @@ const DAYFULL=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function daysTxt(d){const n=d.filter(Boolean).length;if(n===7)return'Every day';if(n===6&&!d[6])return'Sun to Fri';return DAYFULL.filter((_,i)=>d[i]).join(', ')}
 function mkInfo(o,fin,pace,from){const set=buildSet(o.work,o.mode),w=WBY[o.work],a=lab(set,o.from),b=lab(set,o.to);
  return{workHe:w.he,workEn:w.en,rangeEn:a.en===b.en?a.en:a.en+' to '+b.en,rangeHe:a.he===b.he?a.he:a.he+' – '+b.he,pace,days:daysTxt(o.days),finEn:fmtEn(fin),finHe:fmtHe(fin),span:spanTxt(from,fin)}}
-function shareText(i){return['Siyum Calculator',i.workEn+' '+i.workHe,i.rangeEn,'Pace: '+i.pace+' · '+i.days,'Siyum: '+i.finEn,i.finHe,i.span==='Today'?'Siyum is today':'In '+i.span,APP_URL].join('\n')}
+function shareText(i){return['Siyum Calculator: '+APP_URL,i.workEn+' '+i.workHe,i.rangeEn,'Pace: '+i.pace+' · '+i.days,'Siyum: '+i.finEn,i.finHe,i.span==='Today'?'Siyum is today':'In '+i.span,APP_URL].join('\n')}
 async function drawCard(i){
  try{await Promise.all([document.fonts.load('700 100px "Frank Ruhl Libre"'),document.fonts.load('400 40px "Frank Ruhl Libre"')])}catch(e){}
  const c=document.createElement('canvas');c.width=1080;c.height=1080;const x=c.getContext('2d');
@@ -280,7 +280,7 @@ async function drawCard(i){
  x.fillStyle='#14532d';x.fillText(i.span,540,py+43);
  fit(i.pace,'600 #px '+SER,860,42,925,'#14532d');
  fit(i.days,'400 #px '+SER,860,32,970,'#6b6a5a');
- fit('siyum-calculator.web.app','400 #px '+SER,860,32,1008,'#8a6d2f');
+ fit('https://siyum-calculator.web.app','400 #px '+SER,860,32,1008,'#8a6d2f');
  return c}
 async function openShare(){const i=SI;if(!i)return;const bg=$('#shbg');const txt=shareText(i);
  bg.style.display='flex';bg.innerHTML='<div class="shsheet"><div style="text-align:center;color:var(--mut);padding:40px 0">One moment</div></div>';
@@ -294,9 +294,15 @@ async function openShare(){const i=SI;if(!i)return;const bg=$('#shbg');const txt
  $('#shCp').onclick=async()=>{$('#shCp').textContent=(await copy())?'Copied':'Could not copy'};
  $('#shGo').onclick=()=>{c.toBlob(async b=>{const f=b?new File([b],'siyum-plan.png',{type:'image/png'}):null;
   try{
-   if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:txt,title:'Siyum Calculator'});
-   else if(navigator.share)await navigator.share({text:txt,title:'Siyum Calculator'});
-   else{save();$('#shCp').textContent=(await copy())?'Copied':'Copy';}
+   if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],text:txt,title:'Siyum Calculator'});return}
+    catch(e){if(e&&e.name==='AbortError')return}
+   }
+   if(navigator.share){
+    try{await navigator.share({text:txt,title:'Siyum Calculator',url:APP_URL});return}
+    catch(e){if(e&&e.name==='AbortError')return}
+   }
+   save();$('#shCp').textContent=(await copy())?'Copied':'Copy';
   }catch(e){}},'image/png')}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-share]'))openShare()});
 
