@@ -117,6 +117,7 @@ td:last-child{text-align:right;color:var(--mut);white-space:nowrap}
   <button class="mi" id="themeBtn"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg><span id="themeLab">Day</span></button>
   <button class="mi" id="shareBtn2"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>Share the app</button>
   <button class="mi" id="instBtn" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg>Install as app</button>
+  <button class="mi" id="syncBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span id="syncLab">Sign in to sync plans</span></button>
   <div class="ver">Version 1.0 · Data: Sefaria, Hebcal</div>
 </nav>
 <script src="data.js"></script>
@@ -189,7 +190,7 @@ const modesOf=id=>id==='mis'?[['mishnah','Mishnayos'],['perek','Perakim']]:id===
 
 /* ---------- state ---------- */
 let plans=store.get('sc_plans',[]);
-const savePlans=()=>store.set('sc_plans',plans);
+const savePlans=()=>{store.set('sc_plans',plans);if(window.__syncPush)window.__syncPush(plans)};
 let theme=store.get('sc_theme','day');
 function applyTheme(){const dark=theme==='night'||(theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark);
  $('#themeLab').textContent=theme==='day'?'Day mode':theme==='night'?'Night mode':'Auto mode';
@@ -400,5 +401,6 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 </script>
 <script src="integrations.js"></script>
 <script src="feedback.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>
